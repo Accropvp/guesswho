@@ -6,16 +6,16 @@ GM.GWRound = GWRound
 GW_MIN_PLAYERS = 2
 
 --Setup the seeker rotation by giving each player a point value and picking seekers by weighted random selection
-local function SetSeekerByProbability(playersPoints)
+local function SetSeekerByProbability(roster, playersPoints)
     local seekerIndex = math.random() % playersPoints["total"]
     local startIndex = 0
-    for ply, points in pairs(playersPoints) do
-        if seekerIndex < startIndex + points then
+    for _, ply in ipairs(roster) do
+        if seekerIndex < startIndex + playersPoints[ply] then
             playersPoints[ply] = 0
             ply:SetTeam(GW_TEAM_SEEKING)
             return true
         end
-        startIndex = startIndex + points
+        startIndex = startIndex + playersPoints[ply]
     end
     return false
 end
@@ -268,14 +268,12 @@ function GWRound:AssignSeekerRotation()
         return false
     end
 
-    for _, ply in pairs(roster) do ply:SetTeam(GW_TEAM_HIDING) end
-
-    AddPointsToPlayers(self:GetTeamRoster(), self.PlayerPoints, 1)
+    AddPointsToPlayers(self:GetTeamRoster(), self.SeekerPoints, 1)
 
     -- someone always has to hide, so the seeker slots can never take the whole server
     local seekerCount = math.Clamp(self.SeekerCount, 1, playerCount - 1)
     for i = 1, seekerCount do
-        SetSeekerByProbability(self.PlayerPoints)
+        SetSeekerByProbability(roster, self.SeekerPoints)
     end
     return true
 end

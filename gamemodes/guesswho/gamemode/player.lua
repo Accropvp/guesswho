@@ -250,6 +250,7 @@ function GM:IsSpawnpointSuitable( pl, spawnpointent, bMakeSuitable )
 
 end
 
+-- this function is depricated, team are handled by the round system now, but we keep it for compatibility with other addons
 function GM:PlayerCanJoinTeam( ply, teamid )
 
     local TimeBetweenSwitches = GAMEMODE.SecondsBetweenTeamSwitches or 10
@@ -265,18 +266,7 @@ function GM:PlayerCanJoinTeam( ply, teamid )
         return false
     end
 
-    if teamid == GW_TEAM_SEEKING then
-        if team.NumPlayers( GW_TEAM_SEEKING ) > team.NumPlayers( GW_TEAM_HIDING ) or (ply:Team() == GW_TEAM_HIDING and team.NumPlayers( GW_TEAM_SEEKING ) == team.NumPlayers( GW_TEAM_HIDING )) then
-            return false
-        end
-    elseif teamid == GW_TEAM_HIDING then
-        if team.NumPlayers( GW_TEAM_HIDING ) > team.NumPlayers( GW_TEAM_SEEKING ) or (ply:Team() == GW_TEAM_SEEKING and team.NumPlayers( GW_TEAM_SEEKING ) == team.NumPlayers( GW_TEAM_HIDING )) then
-            return false
-        end
-    end
-
     return true
-
 end
 
 function GM:ShowHelp(ply)

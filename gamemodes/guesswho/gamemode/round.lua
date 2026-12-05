@@ -2,12 +2,34 @@ local GWRound = {}
 
 GM.GWRound = GWRound
 
+-- A round needs at least one seeker and one hider
+GW_MIN_PLAYERS = 2
+
 hook.Add("InitPostEntity", "gw_InitPostEntity", function()
+    GAMEMODE.GWRound.Roster = {}
+    GAMEMODE.GWRound.PlayerPoints = {}
+    GAMEMODE.GWRound.PlayerPointsTotal = 0
     GAMEMODE.GWRound:UpdateSettings()
     GAMEMODE.GWRound:RoundPreGame()
     GAMEMODE.GWRound.GeneratedSpawnPointCount = 0
 end)
 
+hook.Add("PlayerDisconnected", "gw_PlayerDisconnected", function(ply)
+    local round = GAMEMODE.GWRound
+    if not round or not round.PlayerPoints or not round.PlayerPointsTotal then return end
+
+    local points = round.PlayerPoints[ply]
+    if points == nil then return end
+
+    -- keep the total in sync with what is left in the table
+    round.PlayerPointsTotal = math.max(0, round.PlayerPointsTotal - points)
+    round.PlayerPoints[ply] = nil
+
+    -- drop them from the roster too, so nothing touches an invalid player
+    for i = #round.Roster, 1, -1 do
+        if round.Roster[i] == ply then table.remove(round.Roster, i) end
+    end
+end)
 
 function GWRound:RoundPreGame()
     self:SetRoundState(GW_ROUND_PRE_GAME)
@@ -19,10 +41,11 @@ function GWRound:RoundPreGame()
 end
 
 function GWRound:RoundWaitForPlayers()
-    -- do not start round without players or at least one player in each team
-    if player.GetCount() < self.MinPlayer or
-        team.NumPlayers(GW_TEAM_HIDING) < self.MinHiding or
-        team.NumPlayers(GW_TEAM_SEEKING) < self.MinSeeking then
+    self:GetTeamRoster()
+
+    -- do not start a round without enough players: the seeker rotation needs at least
+    -- one seeker and one hider, and the configured minimum player count
+    if #self.Roster < math.max(self.MinPlayer, GW_MIN_PLAYERS) then
         -- check again after half a second second
         timer.Simple(0.5, function() self:RoundWaitForPlayers() end)
         -- clear remaning npcs to save recources
@@ -31,6 +54,9 @@ function GWRound:RoundWaitForPlayers()
         self:SetRoundState(GW_ROUND_WAITING_PLAYERS)
         return
     end
+
+    -- hand out this round's seekers before anyone can spawn
+    self:AssignSeekerRotation()
 
     self:RoundCreateWalkers()
 
@@ -210,47 +236,88 @@ function GWRound:PostRound()
 
     self:UpdateSettings()
 
-    if self.TeamSwapMode == 0 then
-        -- teamswap
-        for _, v in pairs(player.GetAll()) do
-            if v:Team() == GW_TEAM_SEEKING then
-                v:SetTeam(GW_TEAM_HIDING)
-            elseif v:Team() == GW_TEAM_HIDING then
-                v:SetTeam(GW_TEAM_SEEKING)
-            end
-            v:KillSilent()
+    for _, v in pairs(self.Roster) do
+        v:KillSilent()
+    end
+    -- teams are not swapped here any more: the seeker rotation assigns them when the
+    -- next round starts (see AssignSeekerRotation)
+end
+
+local function BotToHider(ply)
+    if ply:IsBot() then
+        ply:SetTeam(GW_TEAM_HIDING)
+    end
+end
+
+--Setup the seeker rotation by giving each player a point value and picking seekers by weighted random selection
+function GWRound:SetSeekerByProbability()
+    local seekerIndex = math.random(self.PlayerPointsTotal)
+    local startIndex = 1
+    for ply, points in pairs(self.PlayerPoints) do
+        if seekerIndex < startIndex + points then
+            self.PlayerPointsTotal = self.PlayerPointsTotal - self.PlayerPoints[ply]
+            self.PlayerPoints[ply] = 0
+            ply:SetTeam(GW_TEAM_SEEKING)
+            return true
         end
-    elseif self.TeamSwapMode == 1 then
-        --create a random team attribution respecting the ratio
-        -- Cache player lists
-        local team1Players = team.GetPlayers(GW_TEAM_HIDING)
-        local team2Players = team.GetPlayers(GW_TEAM_SEEKING)
+        startIndex = startIndex + points
+    end
+    return false
+end
 
-        -- Combine into a single list
-        local players = {}
-        table.move(team1Players, 1, #team1Players, 1, players)
-        table.move(team2Players, 1, #team2Players, #team1Players + 1, players)
-
-        local i = self.HiderSeekerRatio
-        while #players > 0 do
-            local randIndex  = math.random(1, #players)
-            print("random index : " .. randIndex)
-            local player = players[randIndex]
-            if i >= self.HiderSeekerRatio then
-                i = i - self.HiderSeekerRatio
-                player:SetTeam(GW_TEAM_SEEKING)
-            else
-                i = i + 1
-                player:SetTeam(GW_TEAM_HIDING)
-            end
-            player:KillSilent()
-            table.remove(players, randIndex)
+-- Add points to all players in the roster and update the total points
+function GWRound:AddPointsToPlayers(points)
+    for _, ply in ipairs(self.Roster) do
+        if self.PlayerPoints[ply] == nil then
+            self.PlayerPoints[ply] = 0
         end
-    else 
-        -- TODO: queue priorities attribution
+        self.PlayerPointsTotal = self.PlayerPointsTotal + points
+        self.PlayerPoints[ply] = self.PlayerPoints[ply] + points
+        -- print("GW Player " .. ply:Nick() .. " now has " .. self.PlayerPoints[ply] .. " points.")
+    end
+end
 
+-- Players currently taking part in the game, ordered by a stable key so the rotation
+-- is not at the mercy of join order
+function GWRound:GetTeamRoster()
+    local roster = {}
+
+    for _, ply in pairs(player.GetAll()) do
+        BotToHider(ply)
+        local plyTeam = ply:Team()
+        if plyTeam == GW_TEAM_HIDING or plyTeam == GW_TEAM_SEEKING then
+            table.insert(roster, ply)
+        end
+    end
+    self.Roster = roster
+end
+
+-- Pick this round's seekers out by weighted random selection and put every
+-- other player on the hiding team
+function GWRound:AssignSeekerRotation()
+    self:GetTeamRoster()
+    local playerCount = #self.Roster
+
+    if playerCount < GW_MIN_PLAYERS then
+        MsgN("GW Seeker swap skipped, not enough players taking part.")
+        return false
     end
 
+    for _, ply in ipairs(self.Roster) do ply:SetTeam(GW_TEAM_HIDING) end
+
+    self:AddPointsToPlayers(1)
+
+    -- someone always has to hide, so the seeker slots can never take the whole server
+    local seekerCount = math.Clamp(self.SeekerCount, 1, playerCount - 1)
+    for i = 1, seekerCount do
+        self:SetSeekerByProbability()
+    end
+    return true
+end
+
+function GWRound:IsRoundActive()
+    return self:IsCurrentState(GW_ROUND_CREATING_NPCS) or self:IsCurrentState(GW_ROUND_HIDE) or
+               self:IsCurrentState(GW_ROUND_SEEK)
 end
 
 function GWRound:SpawnNPCWave()
@@ -287,22 +354,12 @@ function GWRound:UpdateSettings()
     self.PostRoundDuration = GetConVar("gw_postroundduration"):GetInt()
     self.MaxRounds = GetConVar("gw_maxrounds"):GetInt()
     self.MinPlayer = GetConVar("gw_minplayer"):GetInt()
-    self.HiderSeekerRatio = GetConVar("gw_hider_seeker_ratio"):GetFloat()
-    self.TeamSwapMode = GetConVar("gw_team_swaping_mode"):GetInt()
+    self.SeekerCount = math.max(1, GetConVar("gw_seekercount"):GetInt())
 
-    -- gw_minhiding / gw_minseeking were replaced by gw_minplayer and the hider to
-    -- seeker ratio, so derive the per team minimums from them instead of reading
-    -- convars that no longer exist.
-    local ratio = self.HiderSeekerRatio
-    if ratio <= 0 then ratio = 1 end
-
-    local minHiding = math.ceil(self.MinPlayer / (1 + ratio))
-    local minSeeking = math.ceil(self.MinPlayer * ratio / (1 + ratio))
-
-    -- still need someone on each team
-    self.MinHiding = math.max(1, minHiding)
-    self.MinSeeking = math.max(1, minSeeking)
-
+    -- the seeker slots per round are fixed by gw_seekercount and handed out by the
+    -- rotation, so a playable round just needs one player left on each team
+    self.MinHiding = 1
+    self.MinSeeking = 1
 end
 
 function GWRound:MeshController()

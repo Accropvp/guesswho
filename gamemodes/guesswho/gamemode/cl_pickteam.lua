@@ -273,22 +273,6 @@ function GM:ShowTeam()
 end
 
 function GM:IsBalancedToJoin(teamid)
-
-    if LocalPlayer():Team() == teamid then return true end
-
-    if teamid == GW_TEAM_SEEKING then
-        if team.NumPlayers(GW_TEAM_SEEKING) > team.NumPlayers(GW_TEAM_HIDING) or
-            (LocalPlayer():Team() == GW_TEAM_HIDING and
-                team.NumPlayers(GW_TEAM_SEEKING) == team.NumPlayers(GW_TEAM_HIDING)) then
-            return false
-        end
-    elseif teamid == GW_TEAM_HIDING then
-        if team.NumPlayers(GW_TEAM_HIDING) > team.NumPlayers(GW_TEAM_SEEKING) or
-            (LocalPlayer():Team() == GW_TEAM_SEEKING and
-                team.NumPlayers(GW_TEAM_SEEKING) == team.NumPlayers(GW_TEAM_HIDING)) then
-            return false
-        end
-    end
     return true
 end
 

@@ -47,6 +47,11 @@ game.AddAmmoType({
 
 DeriveGamemode("base")
 
+-- The behaviour tree library the walker nextbot runs on. It is a plain Lua library, so it
+-- lives with the other gamemode libraries instead of next to the entity scripts in
+-- entities/entities, where GMod would try to load it as an entity definition.
+GW_behaviour_tree_lib = include("libs/gw_behaviour_tree_lib.lua")
+
 include("player_ext_shd.lua")
 include("sh_config.lua")
 include("sh_taunts.lua")

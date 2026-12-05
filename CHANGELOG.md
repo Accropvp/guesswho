@@ -1,3 +1,13 @@
+# Unreleased
+
+- Players, seekers and hiders alike, no longer collide with NPC walkers. They walk through them, and touching a hider still works because the touch check is distance based.
+- Replaced the hider to seeker ratio and the team swapping mode cvars with a single seeker count, `gw_seekercount`.
+- The seekers of a round are now dealt by weighted probability meaning that the longer somone has not been seeker the more chance has to be a seeker
+- Fixed rounds never starting because the minimum player counts per team were never set.
+- The settings that were only listed in `guesswho.txt` are now also created in `shared.lua`, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a cvar that does not exist. The defaults are unchanged, except for prop freezing.
+- Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.
+- Moved the walker behaviour tree library from `entities/entities` to `gamemode/libs`, so GMod no longer tries to load it as an entity and complains that it is missing the Type and Base keys.
+
 # 2.2.d (Bugfix)
 
 - Fixed some issues caused by the latest gmod update (August 2020 update)

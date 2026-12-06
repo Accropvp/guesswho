@@ -15,21 +15,33 @@ hook.Add("InitPostEntity", "gw_InitPostEntity", function()
 end)
 
 hook.Add("PlayerDisconnected", "gw_PlayerDisconnected", function(ply)
-    local round = GAMEMODE.GWRound
-    if not round or not round.PlayerPoints or not round.PlayerPointsTotal then return end
+    if GAMEMODE.GWRound then GAMEMODE.GWRound:DropFromRotation(ply) end
+end)
 
-    local points = round.PlayerPoints[ply]
+-- a player who steps out to spectate (or back to unassigned) leaves this round too
+hook.Add("OnPlayerChangedTeam", "gw_PlayerChangedTeam", function(ply, oldTeam, newTeam)
+    if newTeam ~= TEAM_SPECTATOR and newTeam ~= TEAM_UNASSIGNED then return end
+    if GAMEMODE.GWRound then GAMEMODE.GWRound:DropFromRotation(ply) end
+end)
+
+-- Take a player out of the rotation bookkeeping: the roster of the running round and
+-- the weighted seeker draw, so neither touches someone who stopped taking part
+function GWRound:DropFromRotation(ply)
+    if not self.Roster then return end
+
+    for i = #self.Roster, 1, -1 do
+        if self.Roster[i] == ply then table.remove(self.Roster, i) end
+    end
+
+    if not self.PlayerPoints or not self.PlayerPointsTotal then return end
+
+    local points = self.PlayerPoints[ply]
     if points == nil then return end
 
     -- keep the total in sync with what is left in the table
-    round.PlayerPointsTotal = math.max(0, round.PlayerPointsTotal - points)
-    round.PlayerPoints[ply] = nil
-
-    -- drop them from the roster too, so nothing touches an invalid player
-    for i = #round.Roster, 1, -1 do
-        if round.Roster[i] == ply then table.remove(round.Roster, i) end
-    end
-end)
+    self.PlayerPointsTotal = math.max(0, self.PlayerPointsTotal - points)
+    self.PlayerPoints[ply] = nil
+end
 
 function GWRound:RoundPreGame()
     self:SetRoundState(GW_ROUND_PRE_GAME)

@@ -4,6 +4,7 @@
 - Replaced the hider to seeker ratio and the team swapping mode cvars with a single seeker count, `gw_seekercount`.
 - The seekers of a round are now dealt by weighted probability meaning that the longer somone has not been seeker the more chance has to be a seeker
 - The team select screen no longer offers a hiding or a seeker button, only play or spectate. Joining puts you on the hiding team and the rotation hands out the seekers, and the auto join button is gone since there is nothing left to balance.
+- The cooldown between team changes is gone, switching to spectate takes effect right away. Someone who steps out also leaves the running round: they are taken out of the roster and their seeker points are removed from the draw instead of waiting for the round to end.
 - Fixed rounds never starting because the minimum player counts per team were never set.
 - The settings that were only listed in `guesswho.txt` are now also created in `shared.lua`, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a cvar that does not exist. The defaults are unchanged, except for prop freezing.
 - Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.

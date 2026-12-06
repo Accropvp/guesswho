@@ -9,6 +9,7 @@
 - The settings that were only listed in `guesswho.txt` are now also created in `shared.lua`, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a cvar that does not exist. The defaults are unchanged, except for prop freezing.
 - Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.
 - Moved the walker behaviour tree library from `entities/entities` to `gamemode/libs`, so GMod no longer tries to load it as an entity and complains that it is missing the Type and Base keys.
+- Removed collision between players and walker so the player wont be stuck inside npcs anymore.
 
 # 2.2.d (Bugfix)
 

@@ -22,6 +22,8 @@ GW_ROUND_NAV_GEN = 9
 
 GW_WALKER_CLASS = "gw_npc_walker"
 
+GM_CircumCircle_Player_Sqr = 2 * 32 * 32 -- The radius of the circle around a player that is used to determine if a walker is close enough to be considered "touching" the player.
+
 --Shared CVars fallback
 -- https://github.com/Facepunch/garrysmod-issues/issues/3323
 local cVarFlags = {FCVAR_REPLICATED, FCVAR_ARCHIVE}
@@ -115,26 +117,37 @@ function GM:PlayerShouldTakeDamage( ply, victim )
 end
 
 function GM:ShouldCollide( ent1, ent2 )
-    -- Players collide with NPC walkers again: the game asks this hook for bullet
-    -- traces too, so skipping walkers here made shots pass straight through them
-    -- and the seekers could never hit anything.
+    -- Players (seekers and hiders alike) pass through NPC walkers instead of bumping into them.
+    -- Touch detection for weapons below is distance based, so it keeps working without physical collision.
+    if (ent1:IsPlayer() and ent2:GetClass() == GW_WALKER_CLASS) or
+       (ent2:IsPlayer() and ent1:GetClass() == GW_WALKER_CLASS) then
+        if ent1:GetPos():Distance2DSqr(ent2:GetPos()) < GM_CircumCircle_Player_Sqr then 
+            return false
+        end
+        return true
+    end
+
+    if not (ent1:IsPlayer() and ent2:IsPlayer()) then
+        return true
+    end
 
     if GetConVar( "gw_abilities_enabled" ):GetBool() and GetConVar("gw_touches_enabled"):GetBool() and GAMEMODE.GWRound:IsCurrentState(GW_ROUND_SEEK) then
         local hider, seeker
-        if ent1:IsPlayer() and ent2:IsPlayer() then
-            if ent1:GWIsHiding() and ent2:GWIsSeeking() then
-                hider = ent1
-                seeker = ent2
-            elseif ent2:GWIsHiding() and ent1:GWIsSeeking() then
-                hider = ent2
-                seeker = ent1
-            end
+        if ent1:GWIsHiding() and ent2:GWIsSeeking() then
+            hider = ent1
+            seeker = ent2
+        elseif ent2:GWIsHiding() and ent1:GWIsSeeking() then
+            hider = ent2
+            seeker = ent1
+        end
 
-            if hider and hider:GWGetLastSeekerTouch() + 3 < CurTime() and hider:GetPos():Distance(seeker:GetPos()) < 40 then
-                hider:GWAddSeekerTouch()
-            end
+        if hider and hider:GWGetLastSeekerTouch() + 3 < CurTime() and hider:GetPos():Distance(seeker:GetPos()) < 40 then
+            hider:GWAddSeekerTouch()
         end
     end
+    -- if ent1:GetPos():Distance2DSqr(ent2:GetPos()) < GM_CircumCircle_Player_Sqr then
+    --     return false
+    -- end
 
     return true
 end

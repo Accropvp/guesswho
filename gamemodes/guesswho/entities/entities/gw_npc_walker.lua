@@ -246,7 +246,7 @@ function ENT:Think()
             local occupied = false
             for _, entInBox in pairs(entsInBox) do
                 -- Players collide with walkers again, so a player standing in us keeps us stuck too
-                if ((entInBox:GetClass() == GW_WALKER_CLASS) and (entInBox ~= self)) or entInBox:IsPlayer() then
+                if ((entInBox:GetClass() == GW_WALKER_CLASS) and (entInBox ~= self)) then
                     occupied = true
                 end
             end

@@ -31,7 +31,7 @@ local tr = {
     teamselect_controls_taunts = "Jestler",
     --Buttons
     teamselect_buttons_spectate = "İzle",
-    teamselect_buttons_auto = "Otomatik katıl",
+    teamselect_buttons_play = "Oyna",
 
     --Scoreboard
     scoreboard_server = "Server",

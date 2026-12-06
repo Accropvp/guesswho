@@ -31,7 +31,7 @@ local da = {
     teamselect_controls_taunts = "Gestus",
     --Buttons
     teamselect_buttons_spectate = "Tilskuer",
-    teamselect_buttons_auto = "Automatisk",
+    teamselect_buttons_play = "Spil",
 
     --Scoreboard
     scoreboard_server = "Server",

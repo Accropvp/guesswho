@@ -31,7 +31,7 @@ local zhtw = {
     teamselect_controls_taunts = "動作",
     --Buttons
     teamselect_buttons_spectate = "旁觀",
-    teamselect_buttons_auto = "自動加入",
+    teamselect_buttons_play = "開始遊戲",
 
     --Scoreboard
     scoreboard_server = "伺服器",

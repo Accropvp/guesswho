@@ -31,7 +31,7 @@ local fr = {
     teamselect_controls_taunts = "Gestes",
     --Buttons
     teamselect_buttons_spectate = "Observer",
-    teamselect_buttons_auto = "Rejoindre automatiquement",
+    teamselect_buttons_play = "Jouer",
 
     --Scoreboard
     scoreboard_server = "Serveur",

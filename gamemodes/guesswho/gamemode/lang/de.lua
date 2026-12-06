@@ -31,7 +31,7 @@ local de = {
     teamselect_controls_taunts = "Geste",
     --Buttons
     teamselect_buttons_spectate = "Zuschauen",
-    teamselect_buttons_auto = "Automatisch wählen",
+    teamselect_buttons_play = "Spielen",
 
     --Scoreboard
     scoreboard_server = "Server",

@@ -31,7 +31,7 @@ local svse = {
     teamselect_controls_taunts = "Gest",
     --Buttons
     teamselect_buttons_spectate = "Åskåda",
-    teamselect_buttons_auto = "Automatisk",
+    teamselect_buttons_play = "Spela",
 
     --Scoreboard
     scoreboard_server = "Server",

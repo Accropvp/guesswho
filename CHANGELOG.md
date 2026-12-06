@@ -3,6 +3,7 @@
 - Players, seekers and hiders alike, collide with NPC walkers again. The game also asks the collision hook for bullet traces, so the earlier pass-through made shots go straight through the walkers and seekers could never hit them. Walkers that end up stuck inside a player still nocollide for a moment to free themselves.
 - Replaced the hider to seeker ratio and the team swapping mode cvars with a single seeker count, `gw_seekercount`.
 - The seekers of a round are now dealt by weighted probability meaning that the longer somone has not been seeker the more chance has to be a seeker
+- The team select screen no longer offers a hiding or a seeker button, only play or spectate. Joining puts you on the hiding team and the rotation hands out the seekers, and the auto join button is gone since there is nothing left to balance.
 - Fixed rounds never starting because the minimum player counts per team were never set.
 - The settings that were only listed in `guesswho.txt` are now also created in `shared.lua`, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a cvar that does not exist. The defaults are unchanged, except for prop freezing.
 - Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.

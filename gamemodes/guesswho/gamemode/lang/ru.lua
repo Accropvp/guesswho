@@ -31,7 +31,7 @@ local ru = {
     teamselect_controls_taunts = "Жесты",
     --Buttons
     teamselect_buttons_spectate = "Наблюдать",
-    teamselect_buttons_auto = "Случайный выбор команды",
+    teamselect_buttons_play = "Играть",
 
     --Scoreboard
     scoreboard_server = "Сервер",

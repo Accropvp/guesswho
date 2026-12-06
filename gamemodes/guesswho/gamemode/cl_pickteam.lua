@@ -1,59 +1,55 @@
 local logoMaterial = Material("vgui/gw/logo_main.png", "smooth")
 
-local function CreateTeamJoinButton(teamID, teamLangKey, parent, offsetX, offsetY, modelTable)
-    local TeamPanel = vgui.Create("DPanel", parent)
-    TeamPanel:SetPos(offsetX, offsetY)
-    TeamPanel:SetSize(280, 360)
-    function TeamPanel:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, team.GetColor(teamID))
+local function CreatePlayPanel(parent, offsetX, offsetY, modelTable)
+    local PlayPanel = vgui.Create("DPanel", parent)
+    PlayPanel:SetPos(offsetX, offsetY)
+    PlayPanel:SetSize(600, 360)
+    function PlayPanel:Paint(w, h)
+        draw.RoundedBox(0, 0, 0, w, h, team.GetColor(GW_TEAM_HIDING))
     end
 
-    local TeamModel = vgui.Create("DModelPanel", TeamPanel)
-    TeamModel:SetSize(280, 320)
-    TeamModel:SetModel(modelTable[math.random(1,#modelTable)])
-   
-    if teamID == GW_TEAM_HIDING then
-        TeamModel.Entity:SetAngles(Angle(0, 70, 0))
-        local seq, dur = TeamModel.Entity:LookupSequence("gesture_wave")
-        TeamModel.Entity:SetSequence(seq)
-        timer.Simple(dur - 0.15, function()
-            if not TeamModel.Entity then return end
-            TeamModel.Entity:SetSequence("idle_all_01")
-            TeamModel.Entity:SetAngles(Angle(0, 0, 0))
-        end)
-    else
-        TeamModel.Entity:SetAngles(Angle(0, 40, 0))
-    end
+    local PlayModel = vgui.Create("DModelPanel", PlayPanel)
+    PlayModel:SetSize(600, 320)
+    PlayModel:SetModel(modelTable[math.random(1, #modelTable)])
+    PlayModel.Entity:SetAngles(Angle(0, 70, 0))
+    local seq, dur = PlayModel.Entity:LookupSequence("gesture_wave")
+    PlayModel.Entity:SetSequence(seq)
+    timer.Simple(dur - 0.15, function()
+        if not PlayModel.Entity then return end
+        PlayModel.Entity:SetSequence("idle_all_01")
+        PlayModel.Entity:SetAngles(Angle(0, 0, 0))
+    end)
 
-    function TeamModel:LayoutEntity(ent)
+    function PlayModel:LayoutEntity(ent)
         self:RunAnimation()
     end
 
-    local TeamButton = vgui.Create("DButton", TeamPanel)
-    function TeamButton.DoClick()
-        if GAMEMODE:IsBalancedToJoin(teamID) then
-            GAMEMODE:HideTeam()
-            RunConsoleCommand("changeteam", teamID)
-        end
+    local PlayButton = vgui.Create("DButton", PlayPanel)
+    function PlayButton.DoClick()
+        GAMEMODE:HideTeam()
+        -- the round rotation hands out the seekers, joining just means taking part
+        RunConsoleCommand("changeteam", GW_TEAM_HIDING)
     end
-    TeamButton:SetText("")
-    TeamButton:SetSize(280, 280)
-    function TeamButton:Paint(w, h) return end
+    PlayButton:SetText("")
+    PlayButton:SetSize(600, 280)
+    function PlayButton:Paint(w, h) return end
 
-    local TeamName = vgui.Create("DLabel", TeamPanel)
-    TeamName:SetSize(280, 40)
-    TeamName:AlignBottom()
-    TeamName:SetContentAlignment(5)
-    function TeamName:Paint(w, h)
+    local PlayLabel = vgui.Create("DLabel", PlayPanel)
+    PlayLabel:SetSize(600, 40)
+    PlayLabel:AlignBottom()
+    PlayLabel:SetContentAlignment(5)
+    function PlayLabel:Paint(w, h)
         draw.RoundedBox(0, 0, 0, w, h, G_GWColors.grey)
     end
-    TeamName:SetFont("gw_font_small")
-    TeamName:SetTextColor(G_GWColors.lightgrey)
-    TeamName:SetText(GWLANG:Translate(teamLangKey) .. "(" ..
-                                 team.NumPlayers(teamID) .. ")")
-    function TeamName:Think()
-        self:SetText(GWLANG:Translate(teamLangKey) .. "(" ..
-                            team.NumPlayers(teamID) .. ")")
+    PlayLabel:SetFont("gw_font_small")
+    PlayLabel:SetTextColor(G_GWColors.lightgrey)
+    PlayLabel:SetText(GWLANG:Translate("teamselect_buttons_play") .. "(" ..
+                          team.NumPlayers(GW_TEAM_HIDING) +
+                          team.NumPlayers(GW_TEAM_SEEKING) .. ")")
+    function PlayLabel:Think()
+        self:SetText(GWLANG:Translate("teamselect_buttons_play") .. "(" ..
+                            team.NumPlayers(GW_TEAM_HIDING) +
+                            team.NumPlayers(GW_TEAM_SEEKING) .. ")")
     end
 end
 
@@ -215,13 +211,10 @@ function GM:ShowTeam()
     HeaderImage:SetMaterial(logoMaterial)
     HeaderImage:CenterHorizontal()
 
-    -- Hiding Button
-    CreateTeamJoinButton(GW_TEAM_HIDING, "team_hiding", TeamSelectFrame, ScrW() / 2 - 300, topOffset, GAMEMODE.GWConfig.HidingModels)
+    -- play panel
+    CreatePlayPanel(TeamSelectFrame, ScrW() / 2 - 300, topOffset, GAMEMODE.GWConfig.HidingModels)
 
-    -- Seeking Button
-    CreateTeamJoinButton(GW_TEAM_SEEKING, "team_seeking", TeamSelectFrame, ScrW() / 2 + 20, topOffset, GAMEMODE.GWConfig.SeekerModels)
-
-    -- spectate and auto buttons
+    -- spectate button
     local TeamSpectateButton = vgui.Create("DButton", TeamSelectFrame)
     TeamSpectateButton:SetPos(ScrW() / 2 - 300, topOffset + 400)
     TeamSpectateButton:SetSize(600, 40)
@@ -229,24 +222,10 @@ function GM:ShowTeam()
     TeamSpectateButton:SetText(GWLANG:Translate("teamselect_buttons_spectate"))
     TeamSpectateButton:SetTextColor(G_GWColors.lightgrey)
     function TeamSpectateButton.DoClick()
-        self:HideTeam()
+        GAMEMODE:HideTeam()
         RunConsoleCommand("changeteam", TEAM_SPECTATOR)
     end
     function TeamSpectateButton:Paint(w, h)
-        draw.RoundedBox(0, 0, 0, w, h, G_GWColors.grey)
-    end
-
-    local TeamAutoButton = vgui.Create("DButton", TeamSelectFrame)
-    TeamAutoButton:SetPos(ScrW() / 2 - 300, topOffset + 400 + 80)
-    TeamAutoButton:SetSize(600, 40)
-    TeamAutoButton:SetFont("gw_font_small")
-    TeamAutoButton:SetText(GWLANG:Translate("teamselect_buttons_auto"))
-    TeamAutoButton:SetTextColor(G_GWColors.lightgrey)
-    function TeamAutoButton.DoClick()
-        self:HideTeam()
-        RunConsoleCommand("changeteam", team.BestAutoJoinTeam())
-    end
-    function TeamAutoButton:Paint(w, h)
         draw.RoundedBox(0, 0, 0, w, h, G_GWColors.grey)
     end
 
@@ -270,10 +249,6 @@ function GM:ShowTeam()
     GMVersion:SetContentAlignment(6)
     function GMVersion:Paint(w, h) return end
 
-end
-
-function GM:IsBalancedToJoin(teamid)
-    return true
 end
 
 function GM:HideTeam()

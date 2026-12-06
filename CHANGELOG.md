@@ -1,6 +1,6 @@
 # Unreleased
 
-- Players, seekers and hiders alike, no longer collide with NPC walkers. They walk through them, and touching a hider still works because the touch check is distance based.
+- Players, seekers and hiders alike, collide with NPC walkers again. The game also asks the collision hook for bullet traces, so the earlier pass-through made shots go straight through the walkers and seekers could never hit them. Walkers that end up stuck inside a player still nocollide for a moment to free themselves.
 - Replaced the hider to seeker ratio and the team swapping mode cvars with a single seeker count, `gw_seekercount`.
 - The seekers of a round are now dealt by weighted probability meaning that the longer somone has not been seeker the more chance has to be a seeker
 - Fixed rounds never starting because the minimum player counts per team were never set.

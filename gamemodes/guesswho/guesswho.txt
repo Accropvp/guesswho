@@ -27,7 +27,7 @@
 		{
 			"name"		"gw_maxrounds"
 			"text"		"Amount of rounds"
-			"help"		"The Amount of Rounds before a map change."
+			"help"		"The Amount of Rounds before a map change. Put 0 for no map change."
 			"type"		"Numeric"
 			"default"	"8"
 		}

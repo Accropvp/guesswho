@@ -123,9 +123,11 @@ function GWRound:RoundCreateWalkers()
                  function() self:RoundStart() end)
     self:SetEndTime(CurTime() + self.HideDuration + (5 * wave))
 
-    PrintMessage(HUD_PRINTTALK,
-                 "Map will change in " .. self.MaxRounds -
-                     GetGlobalInt("RoundNumber", 0) .. " rounds.")
+    if self.MaxRounds > 0 then
+        PrintMessage(HUD_PRINTTALK,
+                     "Map will change in " .. self.MaxRounds -
+                         GetGlobalInt("RoundNumber", 0) .. " rounds.")
+    end
 end
 
 function GWRound:RoundStart()
@@ -204,7 +206,7 @@ end
 
 function GWRound:PostRound()
 
-    if GetGlobalInt("RoundNumber", 0) >= self.MaxRounds then
+    if GetGlobalInt("RoundNumber", 0) >= self.MaxRounds and self.MaxRounds > 0 then
         MsgN("GW Round cap reached changing map..")
         if MapVote then
             MsgN("GW Mapvote detected starting vote!")

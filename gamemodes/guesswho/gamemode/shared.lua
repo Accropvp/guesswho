@@ -1,9 +1,9 @@
-GM.Name = "Guess Who"
-GM.Author = "Lolleko"
+GM.Name = "Guess Who Reimagined"
+GM.Author = "Accropvp, Lolleko"
 GM.Email = "N/A"
-GM.Website = "https://github.com/lolleko/guesswho"
+GM.Website = "https://github.com/Accropvp/guesswho"
 
-GM.Version = "2.2d (80)"
+GM.Version = "2.3"
 
 GM.TeamBased = true
 

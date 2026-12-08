@@ -23,7 +23,7 @@ GW_ROUND_NAV_GEN = 9
 GW_WALKER_CLASS = "gw_npc_walker"
 
 GM_CircumCircle_Player_Sqr = 2 * 32 * 32 -- The radius of the circle around a player that is used to determine if a walker is close enough to be considered "touching" the player.
-
+GM_InscribedCircle_Player_Sqr = 31.9 * 32 -- The radius of the circle around a player that is used to determine if a walker is close enough to be considered inside the player.
 --Shared CVars fallback
 -- https://github.com/Facepunch/garrysmod-issues/issues/3323
 local cVarFlags = {FCVAR_REPLICATED, FCVAR_ARCHIVE}
@@ -33,35 +33,53 @@ end
 
 CreateConVar("gw_target_finder_threshold", "700", cVarFlags, "The distance before the target finder will display nearby")
 CreateConVar("gw_target_finder_enabled", "0", cVarFlags, "Wether target finder is enabled or not")
+
 CreateConVar("gw_abilities_enabled", "1", cVarFlags, "Should hiding have abilities or not.")
 CreateConVar("gw_touches_enabled", "1", cVarFlags, "Wether touching for weapons is enabled.")
 CreateConVar("gw_touches_required", "3", cVarFlags, "The amount of seeker touches that are required for a hider to receive a new weapon.")
+
 CreateConVar("gw_seeker_walk_speed", "100", cVarFlags, "Seeker Walk Speed")
 CreateConVar("gw_seeker_run_speed", "200", cVarFlags, "Seeker Run Speed")
 CreateConVar("gw_hiding_walk_speed", "100", cVarFlags, "Hiding Walk Speed")
 CreateConVar("gw_hiding_run_speed", "200", cVarFlags, "Hiding Run Speed")
 CreateConVar("gw_double_jump_enabled", "0", cVarFlags, "Wether Double Jumps are enabled or not")
-CreateConVar("gw_minplayer", "2", cVarFlags, "The minimum amount of players before the game starts.")
-CreateConVar("gw_seekercount", "2", cVarFlags, "The number of seekers each round, everyone else who takes part is hiding.")
 
--- The remaining settings from guesswho.txt, created here for the same reason: a dedicated
--- server that never opened the spawn menu settings still has every cvar the gamemode reads,
--- instead of GetConVar returning nil and the code that reads it erroring.
-CreateConVar("gw_maxrounds", "8", cVarFlags, "The Amount of Rounds before a map change.")
 CreateConVar("gw_basewalkeramount", "13", cVarFlags, "The base amount (minimum) of NPCs that spawn in a round.")
 CreateConVar("gw_walkerperplayer", "1.20", cVarFlags, "The amount of NPCs to add for each player on the server.")
+
+CreateConVar("gw_maxrounds", "8", cVarFlags, "The Amount of Rounds before a map change.")
 CreateConVar("gw_pregameduration", "20", cVarFlags, "The duration of the pause after a map change in seconds.")
 CreateConVar("gw_roundduration", "300", cVarFlags, "The duration of a round (Seeking) in seconds")
 CreateConVar("gw_hideduration", "30", cVarFlags, "The time that the hiding team gets to disappear in seconds.")
 CreateConVar("gw_postroundduration", "5", cVarFlags, "The duration for the post round in seconds.")
+
 CreateConVar("gw_damageonfailguess", "10", cVarFlags, "The damage a hunter receives if he hits an NPC and not a player.")
+
 CreateConVar("gw_taunt_voice_enabled", "1", cVarFlags, "Sets if voice taunts are enabled.")
 CreateConVar("gw_taunt_voice_seeker_enabled", "0", cVarFlags, "Sets if voice taunts for seekers are enabled.")
 CreateConVar("gw_taunt_voice_cooldown", "10", cVarFlags, "Sets how long the cooldown on voice taunts should be (prevents spaming).")
 CreateConVar("gw_taunt_body_enabled", "1", cVarFlags, "Sets if body taunts are enabled.")
+
 CreateConVar("gw_disguise_seeker", "0", cVarFlags, "Wether seekers should have NPC models or not.")
 CreateConVar("gw_changemodel_hiding", "1", cVarFlags, "Wether hiding can change their model or not.")
+
 CreateConVar("gw_propfreeze_enabled", "1", cVarFlags, "Shoud props freeze or not.")
+CreateConVar("gw_minplayer", "2", cVarFlags, "The minimum amount of players before the game starts.")
+CreateConVar("gw_seekercount", "1", cVarFlags, "The number of seekers each round, everyone else who takes part is hiding.")
+CreateConVar("gw_collide_with_walkers", "1", cVarFlags, "Wether players should collide with walkers or passes through them.")
+
+local function UpdateCollisionWithWalker()
+    if GetConVar("gw_collide_with_walkers"):GetBool() then
+        CollisionWithWalker = GM_InscribedCircle_Player_Sqr
+    else
+        CollisionWithWalker = GM_CircumCircle_Player_Sqr
+    end
+end
+
+UpdateCollisionWithWalker()
+cvars.AddChangeCallback("gw_collide_with_walkers", function()
+    UpdateCollisionWithWalker()
+end, "gw_collide_with_walkers_global")
 
 game.AddAmmoType({
     name = "gwDashCharges",
@@ -121,7 +139,7 @@ function GM:ShouldCollide( ent1, ent2 )
     -- Touch detection for weapons below is distance based, so it keeps working without physical collision.
     if (ent1:IsPlayer() and ent2:GetClass() == GW_WALKER_CLASS) or
        (ent2:IsPlayer() and ent1:GetClass() == GW_WALKER_CLASS) then
-        if ent1:GetPos():Distance2DSqr(ent2:GetPos()) < GM_CircumCircle_Player_Sqr then 
+        if ent1:GetPos():Distance2DSqr(ent2:GetPos()) < CollisionWithWalker then
             return false
         end
         return true
@@ -145,9 +163,6 @@ function GM:ShouldCollide( ent1, ent2 )
             hider:GWAddSeekerTouch()
         end
     end
-    -- if ent1:GetPos():Distance2DSqr(ent2:GetPos()) < GM_CircumCircle_Player_Sqr then
-    --     return false
-    -- end
 
     return true
 end

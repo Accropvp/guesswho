@@ -223,5 +223,13 @@
 			"type"		"CheckBox"
 			"default"	"0"
 		}
+		28
+		{
+			"name"		"gw_collide_with_walkers"
+			"text"		"Player Collide with walkers"
+			"help"		"whether players collide with walkers or passes through"
+			"type"		"CheckBox"
+			"default"	"1"
+		}
 	}
 }

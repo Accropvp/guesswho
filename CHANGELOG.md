@@ -1,15 +1,26 @@
-# Unreleased
+# 2.3
 
-- Players, seekers and hiders alike, collide with NPC walkers again. The game also asks the collision hook for bullet traces, so the earlier pass-through made shots go straight through the walkers and seekers could never hit them. Walkers that end up stuck inside a player still nocollide for a moment to free themselves.
-- Replaced the hider to seeker ratio and the team swapping mode cvars with a single seeker count, `gw_seekercount`.
-- The seekers of a round are now dealt by weighted probability meaning that the longer somone has not been seeker the more chance has to be a seeker
+The gamemode is now Guess Who Reimagined. The round hands out the seekers itself, so players only ever choose between playing and spectating.
+
+## Feature
+
+- The seekers of a round are dealt by weighted probability: the longer someone has gone without being seeker, the better their chances this round.
 - The team select screen no longer offers a hiding or a seeker button, only play or spectate. Joining puts you on the hiding team and the rotation hands out the seekers, and the auto join button is gone since there is nothing left to balance.
+- New `gw_collide_with_walkers` setting, on by default, decides whether players bump into walkers. Turn it off if you get stuck inside them.
+- Walkers that get a player or another walker right on top of them briefly stop colliding so they can walk free instead of pushing against each other.
+
+## Breaking change
+
+- Replaced the hider to seeker ratio and the team swapping mode settings with a single seeker count, `gw_seekercount`, which now defaults to 1.
+- Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.
+
+## Fix
+
+- Players, seekers and hiders alike, collide with NPC walkers again. The game also asks the collision hook for bullet traces, so the earlier pass-through made shots go straight through the walkers and seekers could never hit them.
 - The cooldown between team changes is gone, switching to spectate takes effect right away. Someone who steps out also leaves the running round: they are taken out of the roster and their seeker points are removed from the draw instead of waiting for the round to end.
 - Fixed rounds never starting because the minimum player counts per team were never set.
-- The settings that were only listed in `guesswho.txt` are now also created in `shared.lua`, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a cvar that does not exist. The defaults are unchanged, except for prop freezing.
-- Props are frozen by default now, `gw_propfreeze_enabled` defaults to 1. A server or listen server that already stored a value for it keeps the stored value.
-- Moved the walker behaviour tree library from `entities/entities` to `gamemode/libs`, so GMod no longer tries to load it as an entity and complains that it is missing the Type and Base keys.
-- Removed collision between players and walker so the player wont be stuck inside npcs anymore.
+- Setting the maximum number of rounds to 0 leaves the map alone at the end of a round instead of trying to change to an empty map.
+- The settings that were only listed in the spawn menu are now also created by the gamemode itself, so a dedicated server that never applied the spawn menu settings no longer errors when the gamemode reads a setting that does not exist. The defaults are unchanged, except for prop freezing.
 
 # 2.2.d (Bugfix)
 
